@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{ $settings->site_name }} - @yield('title')">
+    <title>@yield('title') | {{ $settings->site_name }}</title>
+
+    <!-- Favicon -->
+    <link rel="icon" href="{{ asset('storage/app/public/' . $settings->favicon) }}" sizes="any">
+
+    <!-- Tailwind CSS (Play CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                fontFamily: {
+                    sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                },
+                colors: {
+                    surface: {
+                        base: '{{ $themeColors->surface_base ?? '#0F1115' }}',
+                        raised: '{{ $themeColors->surface_raised ?? '#161A1E' }}',
+                        overlay: '{{ $themeColors->surface_overlay ?? '#1C2127' }}',
+                        border: '{{ $themeColors->surface_border ?? '#2A2F36' }}',
+                        'border-light': '{{ $themeColors->surface_border_light ?? '#363C44' }}',
+                    },
+                    content: {
+                        primary: '{{ $themeColors->content_primary ?? '#E8EAED' }}',
+                        secondary: '{{ $themeColors->content_secondary ?? '#9AA0AB' }}',
+                        tertiary: '{{ $themeColors->content_tertiary ?? '#6B7280' }}',
+                        inverse: '{{ $themeColors->surface_base ?? '#0F1115' }}',
+                    },
+                    primary: {
+                        DEFAULT: '{{ $themeColors->primary_color ?? '#059669' }}',
+                        light: '{{ $themeColors->primary_light ?? '#34D399' }}',
+                        dark: '{{ $themeColors->primary_dark ?? '#047857' }}',
+                        subtle: '{!! \App\Models\ThemeColor::hexToRgba($themeColors->primary_color ?? '#059669', 0.12) !!}',
+                    },
+                    gain: '{{ $themeColors->gain_color ?? '#22C55E' }}',
+                    loss: '{{ $themeColors->loss_color ?? '#EF4444' }}',
+                    warning: '{{ $themeColors->warning_color ?? '#F59E0B' }}',
+                    info: '{{ $themeColors->info_color ?? '#3B82F6' }}',
+                },
+            },
+        },
+    }
+    </script>
+    <style type="text/tailwindcss">
+    @layer base {
+        :root {
+            --color-surface-base: {{ $themeColors->surface_base ?? '#0F1115' }};
+            --color-surface-raised: {{ $themeColors->surface_raised ?? '#161A1E' }};
+            --color-surface-overlay: {{ $themeColors->surface_overlay ?? '#1C2127' }};
+            --color-surface-border: {{ $themeColors->surface_border ?? '#2A2F36' }};
+            --color-surface-border-light: {{ $themeColors->surface_border_light ?? '#363C44' }};
+            --color-content-primary: {{ $themeColors->content_primary ?? '#E8EAED' }};
+            --color-content-secondary: {{ $themeColors->content_secondary ?? '#9AA0AB' }};
+            --color-content-tertiary: {{ $themeColors->content_tertiary ?? '#6B7280' }};
+        }
+        html { background-color: {{ $themeColors->surface_base ?? '#0F1115' }}; }
+        body { font-family: 'Inter', system-ui, sans-serif; color: {{ $themeColors->content_secondary ?? '#9AA0AB' }}; -webkit-font-smoothing: antialiased; }
+        select { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e"); background-position: right 0.5rem center; background-repeat: no-repeat; background-size: 1.5em 1.5em; -webkit-appearance: none; -moz-appearance: none; appearance: none; padding-right: 2.5rem; }
+    }
+    </style>
+
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+
+    @yield('styles')
+    @include('partials.theme-head', ['defaultTheme' => 'dark'])
+</head>
+<body class="bg-surface-base min-h-screen flex flex-col">
+<script>if(document.documentElement.getAttribute('data-theme')==='light'){document.body.classList.add('light-mode');}</script>
+
+@php $showLiveActivity = ($settings->site_preference ?? 'live_activity_on') !== 'live_activity_off'; @endphp
+
+    {{-- Live Trading Activity Toast --}}
+    @if($showLiveActivity)
+    <div x-data="liveActivity()" x-init="start()" class="fixed top-20 left-6 z-50 pointer-events-none" style="max-width: 360px;">
+        <div x-show="visible"
+             x-transition:enter="transition ease-out duration-500"
+             x-transition:enter-start="opacity-0 -translate-y-6"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-300"
+             x-transition:leave-start="opacity-100 translate-y-0"
+             x-transition:leave-end="opacity-0 -translate-y-6"
+             class="pointer-events-auto relative bg-surface-raised border border-surface-border rounded-xl p-4 flex items-start space-x-3 shadow-xl">
+            <span class="absolute -top-1 -right-1 flex h-3 w-3">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-gain opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-3 w-3 bg-gain"></span>
+            </span>
+            <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center" :class="current.iconBg">
+                <template x-if="current.type === 'trade'">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                </template>
+                <template x-if="current.type === 'deposit'">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m0 0l-4-4m4 4l4-4"/></svg>
+                </template>
+                <template x-if="current.type === 'withdrawal'">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 20V4m0 0l-4 4m4-4l4 4"/></svg>
+                </template>
+                <template x-if="current.type === 'copy'">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </template>
+                <template x-if="current.type === 'signup'">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                </template>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-xs font-semibold text-primary uppercase tracking-wide mb-0.5" x-text="current.label"></p>
+                <p class="text-sm font-medium text-content-primary leading-snug" x-text="current.message"></p>
+                <p class="text-xs text-content-secondary mt-1" x-text="current.time"></p>
+            </div>
+            <button @click="visible = false" class="flex-shrink-0 text-content-secondary hover:text-content-primary transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+    </div>
+    @endif
+
+    <!-- Main Content -->
+    <main class="flex-1 flex items-center justify-center px-4 py-8">
+        @yield('content')
+    </main>
+
+    <!-- Language Selector -->
+    @include('layouts.lang')
+
+    @yield('scripts')
+
+    @if($showLiveActivity)
+    <script>
+    function liveActivity() {
+        const cities = [
+            'Sarajevo', 'London', 'New York', 'Tokyo', 'Dubai', 'Sydney',
+            'Frankfurt', 'Singapore', 'Hong Kong', 'Toronto', 'Zurich',
+            'Paris', 'Seoul', 'Mumbai', 'Sao Paulo', 'Lagos', 'Nairobi',
+            'Istanbul', 'Cairo', 'Bangkok', 'Kuala Lumpur', 'Johannesburg',
+            'Berlin', 'Madrid', 'Amsterdam', 'Stockholm', 'Vienna',
+            'Warsaw', 'Prague', 'Budapest', 'Bucharest', 'Dublin',
+            'Milan', 'Lisbon', 'Athens', 'Riyadh', 'Doha', 'Abu Dhabi',
+            'Manila', 'Jakarta', 'Mexico City', 'Lima', 'Buenos Aires',
+            'Santiago', 'Bogota', 'Accra', 'Casablanca', 'Tunis'
+        ];
+        const assets = ['Gold', 'Silver', 'Bitcoin', 'Ethereum', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'Crude Oil', 'Apple', 'Tesla', 'S&P 500', 'Solana', 'Platinum', 'Natural Gas', 'AUD/USD', 'NASDAQ', 'Ripple', 'Litecoin'];
+        const cryptos = ['Bitcoin', 'Ethereum', 'USDT', 'Solana', 'Ripple', 'Litecoin', 'BNB', 'Cardano'];
+        const experts = ['Alex M.', 'Sarah K.', 'James W.', 'Maria L.', 'David R.', 'Chen Y.', 'Omar H.', 'Elena V.'];
+
+        function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+        function randAmount(min, max) { return (Math.floor(Math.random() * (max - min + 1)) + min).toLocaleString(); }
+        function randTime() {
+            var h = Math.floor(Math.random() * 24), m = Math.floor(Math.random() * 60);
+            return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+        }
+
+        function generate() {
+            var types = ['trade', 'trade', 'trade', 'deposit', 'deposit', 'withdrawal', 'copy', 'signup'];
+            var type = rand(types), city = rand(cities);
+            switch (type) {
+                case 'trade':
+                    return { type: 'trade', label: 'Live Trading', iconBg: 'bg-gain',
+                        message: 'Trader from ' + city + ' just earned $' + randAmount(500, 250000) + ' trading ' + rand(assets),
+                        time: randTime() + ' UTC' };
+                case 'deposit':
+                    return { type: 'deposit', label: 'New Deposit', iconBg: 'bg-primary',
+                        message: 'Investor from ' + city + ' deposited $' + randAmount(1000, 100000) + ' via ' + rand(cryptos),
+                        time: randTime() + ' UTC' };
+                case 'withdrawal':
+                    return { type: 'withdrawal', label: 'Withdrawal Processed', iconBg: 'bg-info',
+                        message: 'Trader from ' + city + ' withdrew $' + randAmount(2000, 150000) + ' successfully',
+                        time: randTime() + ' UTC' };
+                case 'copy':
+                    return { type: 'copy', label: 'Copy Trading', iconBg: 'bg-warning',
+                        message: 'Trader from ' + city + ' copied ' + rand(experts) + ' with $' + randAmount(5000, 200000),
+                        time: randTime() + ' UTC' };
+                case 'signup':
+                    return { type: 'signup', label: 'New Member', iconBg: 'bg-primary',
+                        message: 'New trader from ' + city + ' just joined the platform',
+                        time: randTime() + ' UTC' };
+            }
+        }
+
+        return {
+            visible: false,
+            current: generate(),
+            start() {
+                var self = this;
+                setTimeout(function() { self.show(); }, 3000);
+            },
+            show() {
+                var self = this;
+                self.current = generate();
+                self.visible = true;
+                setTimeout(function() {
+                    self.visible = false;
+                    var delay = 3000 + Math.floor(Math.random() * 3000);
+                    setTimeout(function() { self.show(); }, delay);
+                }, 4000);
+            }
+        };
+    }
+    </script>
+    @endif
+    @include('partials.theme-toggle')
+</body>
+</html>

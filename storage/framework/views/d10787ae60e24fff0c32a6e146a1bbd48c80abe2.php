@@ -1,0 +1,1 @@
+<?php /**PATH C:\xampp\htdocs\llanebk\resources\views\admin\Settings\SubscriptionSettings\subscription.blade.php ENDPATH**/ ?>
